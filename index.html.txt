@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>マニュアル・ヒューマン | MANUAL HUMAN</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --purple: #a855f7;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    overflow: hidden;
+  }
+  .screen {
+    position: absolute; inset: 0; display: none;
+    flex-direction: column; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .screen.active { display: flex; }
+
+  /* Title Screen */
+  .title-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 22px; max-width: 680px; width: 100%;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    max-height: 96vh; overflow-y: auto;
+  }
+  h1 {
+    margin: 0 0 4px; font-size: 26px; letter-spacing: 0.04em;
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .section-label {
+    font-size: 12px; font-weight: 700; color: var(--accent);
+    text-transform: uppercase; letter-spacing: 0.06em; margin: 12px 0 8px;
+  }
+  .btn-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .choice-btn {
+    background: #0f172a; border: 2px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 10px 8px; cursor: pointer; text-align: left;
+    transition: 0.15s;
+  }
+  .choice-btn:hover { border-color: #64748b; }
+  .choice-btn.selected {
+    border-color: var(--accent); background: rgba(56, 189, 248, 0.12);
+  }
+  .choice-title { font-weight: 700; font-size: 13px; display: block; margin-bottom: 3px; }
+  .choice-desc { font-size: 11px; color: var(--muted); line-height: 1.35; display: block; }
+
+  .manual-box {
+    background: #0f172a; border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; margin-top: 12px; font-size: 12px;
+    line-height: 1.55; color: #cbd5e1;
+  }
+  .manual-box b { color: #f8fafc; }
+
+  .start-btn {
+    width: 100%; margin-top: 16px; padding: 14px;
+    background: linear-gradient(135deg, #0284c7, #4f46e5);
+    color: white; border: none; border-radius: 12px;
+    font-size: 16px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
+  }
+  .start-btn:active { transform: scale(0.98); }
+
+  /* Solo Game Screen */
+  #solo-screen { justify-content: space-between; padding: 10px; gap: 8px; }
+  .hud-top {
+    width: 100%; max-width: 900px; display: flex; justify-content: space-between;
+    align-items: center; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 8px 14px; gap: 10px;
+  }
+  .stage-badge { font-weight: 800; font-size: 14px; color: var(--accent); }
+  .timer-box { font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .cd-badge {
+    font-size: 11px; padding: 4px 8px; border-radius: 6px;
+    background: #0f172a; border: 1px solid var(--border); color: var(--muted);
+  }
+  .cd-badge.cooling { border-color: var(--warn); color: #fcd34d; }
+
+  .solo-main {
+    width: 100%; max-width: 900px; flex: 1; display: grid;
+    grid-template-columns: 1fr 1.15fr; gap: 10px; min-height: 0;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px; display: flex; flex-direction: column;
+    position: relative; overflow: hidden;
+  }
+  .face-wrap {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    position: relative; min-height: 150px;
+  }
+  canvas.face-canvas { width: 100%; height: 100%; max-height: 230px; display: block; }
+
+  /* Meters */
+  .meters { display: flex; flex-direction: column; gap: 7px; }
+  .meter-row { display: flex; flex-direction: column; gap: 2px; }
+  .meter-head {
+    display: flex; justify-content: space-between; font-size: 11px; font-weight: 700;
+  }
+  .bar-bg {
+    height: 12px; background: #0f172a; border-radius: 6px;
+    border: 1px solid #334155; position: relative; overflow: hidden;
+  }
+  .bar-fill { height: 100%; width: 50%; transition: width 0.05s linear; }
+  .safe-zone {
+    position: absolute; top: 0; bottom: 0; left: 30%; width: 40%;
+    border-left: 2px dashed rgba(255,255,255,0.6);
+    border-right: 2px dashed rgba(255,255,255,0.6);
+    background: rgba(34, 197, 94, 0.15);
+    pointer-events: none;
+  }
+  .balance-marker {
+    position: absolute; top: 0; bottom: 0; width: 8px; margin-left: -4px;
+    background: #38bdf8; border-radius: 3px; left: 50%;
+  }
+
+  /* Mission Box */
+  .mission-panel {
+    margin-top: 8px; background: #0f172a; border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px;
+  }
+  .mission-tag {
+    display: inline-block; font-size: 10px; font-weight: 800;
+    padding: 2px 6px; border-radius: 4px; margin-bottom: 4px;
+    background: rgba(56,189,248,0.2); color: #38bdf8;
+  }
+  .mission-tag.mash { background: rgba(245,158,11,0.25); color: #fbbf24; }
+  .mission-title { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+  .mission-sub { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .mission-action-btn {
+    width: 100%; padding: 10px; border-radius: 8px; border: none;
+    background: #2563eb; color: white; font-weight: 800; font-size: 13px;
+    cursor: pointer; margin-top: 6px;
+  }
+  .mission-action-btn:active { transform: scale(0.98); background: #1d4ed8; }
+
+  /* Controls */
+  .controls-bar {
+    width: 100%; max-width: 900px; display: grid;
+    grid-template-columns: repeat(5, 1fr); gap: 6px;
+  }
+  .ctrl-btn {
+    background: var(--panel); border: 2px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 10px 4px; font-weight: 800; font-size: 12px;
+    cursor: pointer; text-align: center; touch-action: manipulation;
+  }
+  .ctrl-btn small { display: block; font-size: 10px; color: var(--muted); font-weight: 600; }
+  .ctrl-btn:active, .ctrl-btn.pressed {
+    border-color: var(--accent); background: rgba(56,189,248,0.2);
+  }
+
+  /* Battle Screen (CPU & 2P Face-to-Face) */
+  #battle-screen { padding: 6px; gap: 6px; justify-content: space-between; }
+  .battle-zone {
+    width: 100%; max-width: 960px; flex: 1;
+    background: var(--panel); border: 2px solid var(--border);
+    border-radius: 12px; padding: 8px 10px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    position: relative; overflow: hidden; min-height: 0;
+  }
+  /* 2P Face-to-Face 180-degree rotation for Top Player */
+  .battle-zone.rotate-180-p2 {
+    transform: rotate(180deg);
+  }
+  .battle-top-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .player-badge { font-weight: 900; font-size: 13px; }
+  .hp-wrap { flex: 1; max-width: 360px; }
+  .hp-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; }
+  .hp-bar {
+    height: 12px; background: #0f172a; border-radius: 6px;
+    border: 1px solid #475569; overflow: hidden;
+  }
+  .hp-fill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e);
+    transition: width 0.08s linear;
+  }
+  .battle-mid {
+    display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center;
+    flex: 1; min-height: 0;
+  }
+  .battle-face-box { height: 100%; max-height: 115px; display: flex; align-items: center; justify-content: center; }
+  .battle-meters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  .battle-ctrls {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px;
+  }
+  .b-btn {
+    background: #0f172a; border: 1px solid #475569; color: var(--text);
+    border-radius: 8px; padding: 7px 2px; font-size: 11px; font-weight: 800;
+    text-align: center; cursor: pointer; touch-action: manipulation;
+  }
+  .b-btn small { display: block; font-size: 9px; color: var(--muted); }
+  .b-btn:active, .b-btn.pressed { background: rgba(56,189,248,0.25); border-color: var(--accent); }
+  .b-btn.atk { border-color: var(--purple); color: #e9d5ff; }
+  .b-btn.atk:disabled { opacity: 0.4; }
+
+  .battle-divider {
+    width: 100%; max-width: 960px; display: flex; justify-content: space-between;
+    align-items: center; padding: 2px 10px; font-size: 12px; font-weight: 800;
+    color: var(--muted);
+  }
+
+  /* Per-zone overlays so blinking only blacks out the blinking player's screen! */
+  .blink-curtain {
+    position: absolute; inset: 0; background: #020617;
+    opacity: 0; pointer-events: none; transition: opacity 0.06s linear;
+    z-index: 15; display: flex; align-items: center; justify-content: center;
+    color: #475569; font-weight: 800; font-size: 14px; letter-spacing: 0.1em;
+  }
+  .dry-vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 12;
+    box-shadow: inset 0 0 0px rgba(239, 68, 68, 0);
+    transition: box-shadow 0.1s linear;
+  }
+  .status-toast {
+    position: absolute; top: 38px; left: 50%; transform: translateX(-50%);
+    background: rgba(239, 68, 68, 0.92); color: white; font-size: 11px;
+    font-weight: 800; padding: 3px 10px; border-radius: 999px;
+    z-index: 18; pointer-events: none; opacity: 0; transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+
+  /* Result Overlay */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85);
+    display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  }
+  .modal-overlay.active { display: flex; }
+  .result-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px; max-width: 440px; width: 100%;
+    text-align: center;
+  }
+  .result-title { font-size: 24px; font-weight: 900; margin: 0 0 8px; }
+  .result-desc { font-size: 14px; color: #cbd5e1; margin-bottom: 18px; line-height: 1.5; }
+  .result-actions { display: flex; gap: 10px; }
+  .res-btn {
+    flex: 1; padding: 12px; border-radius: 10px; border: none;
+    font-weight: 800; font-size: 14px; cursor: pointer;
+  }
+  .res-btn.primary { background: var(--accent); color: #0f172a; }
+  .res-btn.secondary { background: #334155; color: white; }
+
+  @media (max-width: 680px) {
+    .btn-grid { grid-template-columns: 1fr; }
+    .solo-main { grid-template-columns: 1fr; }
+    .battle-mid { grid-template-columns: 80px 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TITLE SCREEN -->
+<div id="title-screen" class="screen active">
+  <div class="title-card">
+    <h1>マニュアル・ヒューマン</h1>
+    <div class="subtitle">無意識の生理現象を手動操縦して生き残る自律神経アクション</div>
+
+    <div class="section-label">1. ゲームモード選択</div>
+    <div class="btn-grid" id="mode-selector">
+      <button type="button" class="choice-btn selected" data-mode="solo">
+        <span class="choice-title">🧍 ソロミッション</span>
+        <span class="choice-desc">4つの生理機能を維持しながら日常タスクを完遂</span>
+      </button>
+      <button type="button" class="choice-btn" data-mode="cpu">
+        <span class="choice-title">🤖 VS 暴走CPU</span>
+        <span class="choice-desc">どちらが先に意識が切れるか耐久バトル</span>
+      </button>
+      <button type="button" class="choice-btn" data-mode="p2">
+        <span class="choice-title">👥 2P対面バトル</span>
+        <span class="choice-desc">画面上下で向かい合い、先に意識を失った方が負け</span>
+      </button>
+    </div>
+
+    <div id="stage-section">
+      <div class="section-label">2. ステージ選択（ソロ用）</div>
+      <div class="btn-grid" id="stage-selector">
+        <button type="button" class="choice-btn selected" data-stage="0">
+          <span class="choice-title">🚃 朝の満員電車</span>
+          <span class="choice-desc">揺れる車内で45秒間意識を保ちつつタスク処理</span>
+        </button>
+        <button type="button" class="choice-btn" data-stage="1">
+          <span class="choice-title">👔 緊張の最終面接</span>
+          <span class="choice-desc">口の渇きと心拍上昇に耐えながら応答せよ</span>
+        </button>
+        <button type="button" class="choice-btn" data-stage="2">
+          <span class="choice-title">🍜 激辛ラーメン完食</span>
+          <span class="choice-desc">発汗・唾液過多＆むせトラップの限界挑戦</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="manual-box">
+      <b>操作ガイド：</b>
+      <b>呼吸</b>(長押しで吸う・離して吐く / 緑ゾーン維持)、
+      <b>まばたき</b>(目の乾燥リセット・閉じた瞬間視界暗転)、
+      <b>つばを飲む</b>(<b>息を吸いながら飲むとむせる！</b>)、
+      <b>体幹バランス</b>(左右傾き修正)。<br>
+      ※連打系ミッションは1回クリアすると<b>16秒間＆他ミッション2回完了まで</b>再出現しません。<br>
+      ※2P対面バトルでは<b>まばたきをした側の画面だけ</b>が暗くなります。
+    </div>
+
+    <button type="button" id="start-game-btn" class="start-btn">ゲーム開始</button>
+  </div>
+</div>
+
+<!-- SOLO GAME SCREEN -->
+<div id="solo-screen" class="screen">
+  <div class="hud-top">
+    <div class="stage-badge" id="solo-stage-name">🚃 朝の満員電車</div>
+    <div class="cd-badge" id="mash-cd-indicator">連打タスク: 出現可能</div>
+    <div class="timer-box">残り <span id="solo-timer">45.0</span>s</div>
+  </div>
+
+  <div class="solo-main">
+    <div class="card" id="solo-face-card">
+      <div class="dry-vignette" id="solo-dry-fx"></div>
+      <div class="blink-curtain" id="solo-blink-fx">（まばたき中）</div>
+      <div class="status-toast" id="solo-toast">むせた！</div>
+      <div class="face-wrap">
+        <canvas id="solo-canvas" class="face-canvas" width="320" height="240"></canvas>
+      </div>
+      <div style="text-align:center; font-size:11px; color:var(--muted);" id="solo-state-text">
+        自律神経：安定
+      </div>
+    </div>
+
+    <div class="card" style="justify-content:space-between;">
+      <div class="meters">
+        <div class="meter-row">
+          <div class="meter-head"><span>🫁 酸素レベル（緑枠を維持）</span><span id="solo-o2-val">50%</span></div>
+          <div class="bar-bg">
+            <div class="safe-zone"></div>
+            <div class="bar-fill" id="solo-o2-bar" style="background:#22c55e;"></div>
+          </div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-head"><span>👁️ 目の乾燥度（100%で視界悪化）</span><span id="solo-dry-val">0%</span></div>
+          <div class="bar-bg">
+            <div class="bar-fill" id="solo-dry-bar" style="background:#38bdf8; width:0%;"></div>
+          </div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-head"><span>💧 口内唾液量（100%でよだれ失格）</span><span id="solo-sal-val">20%</span></div>
+          <div class="bar-bg">
+            <div class="bar-fill" id="solo-sal-bar" style="background:#818cf8; width:20%;"></div>
+          </div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-head"><span>⚖️ 体幹バランス（中央を維持）</span><span id="solo-bal-val">中央</span></div>
+          <div class="bar-bg">
+            <div class="safe-zone" style="left:25%; width:50%;"></div>
+            <div class="balance-marker" id="solo-bal-marker"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mission-panel">
+        <span class="mission-tag" id="mission-tag">通常タスク</span>
+        <div class="mission-title" id="mission-title">スマホの通知を確認する</div>
+        <div class="mission-sub" id="mission-sub">ボタンを長押ししてゲージを溜めよう</div>
+        <div class="bar-bg">
+          <div class="bar-fill" id="mission-bar" style="background:#38bdf8; width:0%;"></div>
+        </div>
+        <button type="button" class="mission-action-btn" id="mission-btn">タスク実行 [SPACE]</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <button type="button" class="ctrl-btn" id="btn-solo-breathe">🫁 吸う(長押し)<small>[Q] キー</small></button>
+    <button type="button" class="ctrl-btn" id="btn-solo-blink">👁️ まばたき<small>[W] キー</small></button>
+    <button type="button" class="ctrl-btn" id="btn-solo-swallow">💧 つばを飲む<small>[E] キー</small></button>
+    <button type="button" class="ctrl-btn" id="btn-solo-left">⬅️ 左へ傾ける<small>[A] キー</small></button>
+    <button type="button" class="ctrl-btn" id="btn-solo-right">➡️ 右へ傾ける<small>[D] キー</small></button>
+  </div>
+</div>
+
+<!-- BATTLE SCREEN (VS CPU / 2P FACE-TO-FACE) -->
+<div id="battle-screen" class="screen">
+  <!-- TOP PLAYER (P2 or CPU) -->
+  <div class="battle-zone" id="battle-top-zone">
+    <div class="dry-vignette" id="p2-dry-fx"></div>
+    <div class="blink-curtain" id="p2-blink-fx">（まばたき中：視界暗転）</div>
+    <div class="status-toast" id="p2-toast">むせた！</div>
+
+    <div class="battle-top-row">
+      <div class="player-badge" id="p2-label">PLAYER 2 (対面)</div>
+      <div class="hp-wrap">
+        <div class="hp-head"><span>🧠 意識ゲージ</span><span id="p2-hp-val">100%</span></div>
+        <div class="hp-bar"><div class="hp-fill" id="p2-hp-bar"></div></div>
+      </div>
+    </div>
+
+    <div class="battle-mid">
+      <div class="battle-face-box">
+        <canvas id="p2-canvas" width="160" height="120"></canvas>
+      </div>
+      <div class="battle-meters">
+        <div class="meter-row">
+          <div class="meter-head"><span>🫁 酸素</span><span id="p2-o2-val">50%</span></div>
+          <div class="bar-bg"><div class="safe-zone"></div><div class="bar-fill" id="p2-o2-bar" style="background:#22c55e;"></div></div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-head"><span>👁️ 乾燥</span><span id="p2-dry-val">0%</span></div>
+          <div class="bar-bg"><div class="bar-fill" id="p2-dry-bar" style="background:#38bdf8; width:0%;"></div></div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-head"><span>💧 唾液</span><span id="p2-sal-val">20%</span></div>
+          <div class="bar-bg"><div class="bar-fill" id="p2-sal-bar" style="background:#818cf8; width:20%;"></div></div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-head"><span>⚖️ 体幹</span><span id="p2-bal-val">中央</span></div>
+          <div class="bar-bg"><div class="safe-zone" style="left:25%; width:50%;"></div><div class="balance-marker" id="p2-bal-marker"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="battle-ctrls" id="p2-ctrls">
+      <button type="button" class="b-btn" id="btn-p2-breathe">🫁 吸う<small>[I]</small></button>
+      <button type="button" class="b-btn" id="btn-p2-blink">👁️ 瞬き<small>[O]</small></button>
+      <button type="button" class="b-btn" id="btn-p2-swallow">💧 嚥下<small>[P]</small></button>
+      <button type="button" class="b-btn" id="btn-p2-left">⬅️ 左<small>[J]</small></button>
+      <button type="button" class="b-btn" id="btn-p2-right">➡️ 右<small>[L]</small></button>
+      <button type="button" class="b-btn atk" id="btn-p2-atk">⚡ 妨害<small>[ENTER]</small></button>
+    </div>
+  </div>
+
+  <div class="battle-divider">
+    <span id="battle-mode-tag">👥 2P対面バトル（先に意識0%で敗北）</span>
+    <span id="battle-clock">経過 0.0s</span>
+    <button type="button" id="battle-abort-btn" style="background:#334155;color:#fff;border:none;border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer;">中断</button>
+  </div>
+
+  <!-- BOTTOM PLAYER (P1) -->
+  <div class="battle-zone" id="battle-bottom-zone">
+    <div class="dry-vignette" id="p1-dry-fx"></div>
+    <div class="blink-curtain" id="p1-blink-fx">（まばたき中：視界暗転）</div>
+    <div class="status-toast" id="p1-toast">むせた！</div>
+
+    <div class="battle-top-row">
+      <div class="player-badge">PLAYER 1</div>
+      <div class="hp-wrap">
+        <div class="hp-head"><span>🧠 意識ゲージ</span><span id="p1-hp-val">100%</span></div>
+        <div class="hp-bar"><div class="hp-fill" id="p1-hp-bar"></div></div>
+      </div>
+    </div>
+
+    <div class="battle-mid">
+      <div class="battle-face-box">
+        <canvas id="p1-canvas" width="160" height="120"></canvas>
+      </div>
+      <div class="battle-meters">
+        <div class="meter-row">
+          <div class="meter-head"><span>🫁 酸素</span><span id="p1-o2-val">50%</span></div>
+          <div class="bar-bg"><div class="safe-zone"></div><div class="bar-fill" id="p1-o2-bar" style="background:#22c55e;"></div></div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-head"><span>👁️ 乾燥</span><span id="p1-dry-val">0%</span></div>
+          <div class="bar-bg"><div class="bar-fill" id="p1-dry-bar" style="background:#38bdf8; width:0%;"></div></div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-head"><span>💧 唾液</span><span id="p1-sal-val">20%</span></div>
+          <div class="bar-bg"><div class="bar-fill" id="p1-sal-bar" style="background:#818cf8; width:20%;"></div></div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-head"><span>⚖️ 体幹</span><span id="p1-bal-val">中央</span></div>
+          <div class="bar-bg"><div class="safe-zone" style="left:25%; width:50%;"></div><div class="balance-marker" id="p1-bal-marker"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="battle-ctrls">
+      <button type="button" class="b-btn" id="btn-p1-breathe">🫁 吸う<small>[Q]</small></button>
+      <button type="button" class="b-btn" id="btn-p1-blink">👁️ 瞬き<small>[W]</small></button>
+      <button type="button" class="b-btn" id="btn-p1-swallow">💧 嚥下<small>[E]</small></button>
+      <button type="button" class="b-btn" id="btn-p1-left">⬅️ 左<small>[A]</small></button>
+      <button type="button" class="b-btn" id="btn-p1-right">➡️ 右<small>[D]</small></button>
+      <button type="button" class="b-btn atk" id="btn-p1-atk">⚡ 妨害<small>[SPACE]</small></button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT MODAL -->
+<div id="result-modal" class="modal-overlay">
+  <div class="result-card">
+    <h2 class="result-title" id="result-title">結果</h2>
+    <p class="result-desc" id="result-desc">詳細</p>
+    <div class="result-actions">
+      <button type="button" class="res-btn secondary" id="res-title-btn">タイトルへ</button>
+      <button type="button" class="res-btn primary" id="res-retry-btn">もう一度</button>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // --- Web Audio Synth ---
+  let audioCtx = null;
+  function playTone(freq, type, dur, vol = 0.08) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  // --- Game State ---
+  let selectedMode = 'solo'; // 'solo' | 'cpu' | 'p2'
+  let selectedStage = 0;
+  let running = false;
+  let lastTime = 0;
+  let animId = null;
+
+  const STAGES = [
+    {
+      name: '🚃 朝の満員電車',
+      duration: 45,
+      swayForce: 19,
+      dryRate: 8.5,
+      salivaRate: 7.5,
+      missions: [
+        { title: 'つり革をしっかり握り直す', sub: '長押しでグリップ安定', type: 'hold', rate: 48 },
+        { title: 'スマホの乗換案内をスクロール', sub: '長押しでルート確認', type: 'hold', rate: 52 },
+        { title: '押し寄せる人波を押し返す！', sub: '【連打系】素早く連打して体勢確保！', type: 'mash', step: 14, decay: 18 }
+      ]
+    },
+    {
+      name: '👔 緊張の最終面接',
+      duration: 50,
+      swayForce: 14,
+      dryRate: 11.5,
+      salivaRate: 10.5,
+      missions: [
+        { title: '志望動機をハキハキと語る', sub: '長押しで受け答え完了', type: 'hold', rate: 45 },
+        { title: '面接官の目を見て頷く', sub: '長押しで好印象アピール', type: 'hold', rate: 50 },
+        { title: '震える声を気合で抑え込む！', sub: '【連打系】連打で動揺を鎮めろ！', type: 'mash', step: 13, decay: 20 }
+      ]
+    },
+    {
+      name: '🍜 激辛ラーメン完食',
+      duration: 50,
+      swayForce: 16,
+      dryRate: 10.0,
+      salivaRate: 13.5,
+      missions: [
+        { title: '麺を慎重にすする（吸気注意）', sub: '長押しで食べ進める', type: 'hold', rate: 44 },
+        { title: '額の汗をタオルで拭う', sub: '長押しで視界クリア', type: 'hold', rate: 52 },
+        { title: '激辛スープを気合で飲み干す！', sub: '【連打系】連打で辛さを乗り切れ！', type: 'mash', step: 13, decay: 21 }
+      ]
+    }
+  ];
+
+  function createHumanState() {
+    return {
+      o2: 50,
+      dry: 0,
+      saliva: 20,
+      balance: 0, // -50 to +50
+      swayDir: Math.random() < 0.5 ? -1 : 1,
+      swayTimer: 1.5,
+      inhaling: false,
+      blinkTimer: 0,
+      chokeTimer: 0,
+      hp: 100,
+      atkCooldown: 0,
+      toastTimer: 0,
+      toastMsg: ''
+    };
+  }
+
+  let soloState = {
+    human: createHumanState(),
+    timeLeft: 45,
+    missionIdx: 0,
+    missionProgress: 0,
+    missionHolding: false,
+    mashCooldownTimer: 0,
+    tasksSinceLastMash: 2,
+    completedCount: 0
+  };
+
+  let battleState = {
+    p1: createHumanState(),
+    p2: createHumanState(),
+    elapsed: 0,
+    cpuDecisionTimer: 0
+  };
+
+  // --- DOM Helpers ---
+  const screens = {
+    title: document.getElementById('title-screen'),
+    solo: document.getElementById('solo-screen'),
+    battle: document.getElementById('battle-screen')
+  };
+  const resultModal = document.getElementById('result-modal');
+
+  function showScreen(name) {
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[name].classList.add('active');
+  }
+
+  // Title selectors
+  document.querySelectorAll('#mode-selector .choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#mode-selector .choice-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedMode = btn.dataset.mode;
+      document.getElementById('stage-section').style.display = selectedMode === 'solo' ? 'block' : 'none';
+    });
+  });
+
+  document.querySelectorAll('#stage-selector .choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#stage-selector .choice-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedStage = parseInt(btn.dataset.stage, 10);
+    });
+  });
+
+  document.getElementById('start-game-btn').addEventListener('click', startGame);
+  document.getElementById('res-title-btn').addEventListener('click', () => {
+    running = false;
+    resultModal.classList.remove('active');
+    showScreen('title');
+  });
+  document.getElementById('res-retry-btn').addEventListener('click', () => {
+    resultModal.classList.remove('active');
+    startGame();
+  });
+  document.getElementById('battle-abort-btn').addEventListener('click', () => {
+    running = false;
+    showScreen('title');
+  });
+
+  function showToast(human, msg) {
+    human.toastMsg = msg;
+    human.toastTimer = 1.4;
+  }
+
+  // --- Actions ---
+  function triggerBlink(human) {
+    if (human.blinkTimer > 0) return;
+    human.blinkTimer = 0.24;
+    human.dry = Math.max(0, human.dry - 68);
+    playTone(520, 'sine', 0.06, 0.05);
+  }
+
+  function triggerSwallow(human) {
+    if (human.inhaling) {
+      human.chokeTimer = 1.6;
+      human.o2 = Math.max(5, human.o2 - 14);
+      human.hp = Math.max(0, human.hp - 12);
+      showToast(human, '気管に入った！むせた！');
+      playTone(150, 'sawtooth', 0.25, 0.12);
+    } else {
+      human.saliva = Math.max(0, human.saliva - 55);
+      playTone(300, 'triangle', 0.09, 0.08);
+    }
+  }
+
+  function nudgeBalance(human, dir) {
+    human.balance = Math.max(-55, Math.min(55, human.balance + dir * 13));
+    playTone(dir < 0 ? 380 : 420, 'sine', 0.04, 0.04);
+  }
+
+  function triggerAttack(attacker, defender) {
+    if (attacker.atkCooldown > 0) return;
+    attacker.atkCooldown = 4.5;
+    defender.balance += (Math.random() < 0.5 ? -1 : 1) * 24;
+    defender.dry = Math.min(100, defender.dry + 22);
+    defender.saliva = Math.min(100, defender.saliva + 18);
+    showToast(defender, '⚡ 相手の妨害で体勢が崩れた！');
+    playTone(220, 'square', 0.18, 0.09);
+  }
+
+  // --- Solo Mission Logic ---
+  function pickNextMission() {
+    const st = STAGES[selectedStage];
+    const canPickMash = soloState.mashCooldownTimer <= 0 && soloState.tasksSinceLastMash >= 2;
+    const candidates = st.missions
+      .map((m, idx) => ({ m, idx }))
+      .filter(item => item.m.type !== 'mash' || canPickMash);
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    soloState.missionIdx = chosen.idx;
+    soloState.missionProgress = 0;
+    soloState.missionHolding = false;
+    updateMissionUI();
+  }
+
+  function updateMissionUI() {
+    const st = STAGES[selectedStage];
+    const m = st.missions[soloState.missionIdx];
+    const tag = document.getElementById('mission-tag');
+    const title = document.getElementById('mission-title');
+    const sub = document.getElementById('mission-sub');
+    const btn = document.getElementById('mission-btn');
+
+    if (m.type === 'mash') {
+      tag.textContent = '🔥 連打系ミッション';
+      tag.className = 'mission-tag mash';
+      btn.textContent = '連打しろ！ [SPACE / タップ]';
+    } else {
+      tag.textContent = '📋 通常ミッション';
+      tag.className = 'mission-tag';
+      btn.textContent = '長押しで実行 [SPACE / 押す]';
+    }
+    title.textContent = m.title;
+    sub.textContent = m.sub;
+  }
+
+  function completeCurrentMission() {
+    const st = STAGES[selectedStage];
+    const m = st.missions[soloState.missionIdx];
+    soloState.completedCount++;
+    playTone(660, 'triangle', 0.15, 0.1);
+    if (m.type === 'mash') {
+      soloState.mashCooldownTimer = 16.0;
+      soloState.tasksSinceLastMash = 0;
+    } else {
+      soloState.tasksSinceLastMash++;
+    }
+    pickNextMission();
+  }
+
+  function handleMissionPress() {
+    if (!running || selectedMode !== 'solo') return;
+    const m = STAGES[selectedStage].missions[soloState.missionIdx];
+    if (m.type === 'mash') {
+      soloState.missionProgress = Math.min(100, soloState.missionProgress + m.step);
+      playTone(480 + soloState.missionProgress * 2, 'sine', 0.04, 0.05);
+      if (soloState.missionProgress >= 100) {
+        completeCurrentMission();
+      }
+    } else {
+      soloState.missionHolding = true;
+    }
+  }
+
+  function handleMissionRelease() {
+    soloState.missionHolding = false;
+  }
+
+  // --- Start Game ---
+  function startGame() {
+    resultModal.classList.remove('active');
+    if (animId) cancelAnimationFrame(animId);
+
+    if (selectedMode === 'solo') {
+      const st = STAGES[selectedStage];
+      soloState = {
+        human: createHumanState(),
+        timeLeft: st.duration,
+        missionIdx: 0,
+        missionProgress: 0,
+        missionHolding: false,
+        mashCooldownTimer: 0,
+        tasksSinceLastMash: 2,
+        completedCount: 0
+      };
+      document.getElementById('solo-stage-name').textContent = st.name;
+      pickNextMission();
+      showScreen('solo');
+    } else {
+      battleState = {
+        p1: createHumanState(),
+        p2: createHumanState(),
+        elapsed: 0,
+        cpuDecisionTimer: 0
+      };
+      const topZone = document.getElementById('battle-top-zone');
+      const p2Ctrls = document.getElementById('p2-ctrls');
+      if (selectedMode === 'p2') {
+        topZone.classList.add('rotate-180-p2');
+        document.getElementById('p2-label').textContent = 'PLAYER 2 (対面)';
+        document.getElementById('battle-mode-tag').textContent = '👥 2P対面バトル（先に意識0%で敗北）';
+        p2Ctrls.style.visibility = 'visible';
+      } else {
+        topZone.classList.remove('rotate-180-p2');
+        document.getElementById('p2-label').textContent = '🤖 暴走CPU';
+        document.getElementById('battle-mode-tag').textContent = '🤖 VS 暴走CPU（先に意識0%で敗北）';
+        p2Ctrls.style.visibility = 'hidden';
+      }
+      showScreen('battle');
+    }
+
+    running = true;
+    lastTime = performance.now();
+    animId = requestAnimationFrame(loop);
+  }
+
+  function endGame(title, desc) {
+    running = false;
+    document.getElementById('result-title').textContent = title;
+    document.getElementById('result-desc').textContent = desc;
+    resultModal.classList.add('active');
+  }
+
+  // --- Physics & Vital Update ---
+  function updateHuman(h, dt, swayForce, dryRate, salivaRate) {
+    // Breathing
+    if (h.inhaling) {
+      h.o2 += 24 * dt;
+    } else {
+      h.o2 -= 15 * dt;
+    }
+    // Choke penalty
+    if (h.chokeTimer > 0) {
+      h.chokeTimer -= dt;
+      h.o2 -= 8 * dt;
+    }
+    // Blink timer
+    if (h.blinkTimer > 0) {
+      h.blinkTimer = Math.max(0, h.blinkTimer - dt);
+    } else {
+      h.dry += dryRate * dt;
+    }
+    // Saliva
+    h.saliva += salivaRate * dt;
+
+    // Balance sway
+    h.swayTimer -= dt;
+    if (h.swayTimer <= 0) {
+      h.swayDir = Math.random() < 0.5 ? -1 : 1;
+      h.swayTimer = 0.9 + Math.random() * 1.4;
+    }
+    h.balance += h.swayDir * swayForce * dt;
+
+    if (h.atkCooldown > 0) h.atkCooldown = Math.max(0, h.atkCooldown - dt);
+    if (h.toastTimer > 0) h.toastTimer = Math.max(0, h.toastTimer - dt);
+
+    h.o2 = Math.max(0, Math.min(100, h.o2));
+    h.dry = Math.max(0, Math.min(100, h.dry));
+    h.saliva = Math.max(0, Math.min(100, h.saliva));
+    h.balance = Math.max(-55, Math.min(55, h.balance));
+  }
+
+  function updateBattleCPU(dt) {
+    const cpu = battleState.p2;
+    battleState.cpuDecisionTimer -= dt;
+    if (battleState.cpuDecisionTimer <= 0) {
+      battleState.cpuDecisionTimer = 0.18;
+      if (cpu.o2 < 43) cpu.inhaling = true;
+      else if (cpu.o2 > 58) cpu.inhaling = false;
+
+      if (cpu.dry > 72) triggerBlink(cpu);
+      if (cpu.saliva > 68 && !cpu.inhaling) triggerSwallow(cpu);
+      if (cpu.balance > 14) nudgeBalance(cpu, -1);
+      else if (cpu.balance < -14) nudgeBalance(cpu, 1);
+
+      if (cpu.atkCooldown <= 0 && Math.random() < 0.35) {
+        triggerAttack(cpu, battleState.p1);
+      }
+    }
+  }
+
+  // --- Rendering Face ---
+  function drawFace(canvas, h) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const hgt = canvas.height;
+    ctx.clearRect(0, 0, w, hgt);
+
+    ctx.save();
+    ctx.translate(w / 2, hgt / 2 + 6);
+    const tiltRad = (h.balance / 50) * 0.45;
+    ctx.rotate(tiltRad);
+
+    // Skin color shifts with O2
+    let skin = '#fde68a';
+    if (h.o2 < 30) skin = '#93c5fd'; // hypoxic blue
+    else if (h.o2 > 70 || h.chokeTimer > 0) skin = '#fca5a5'; // hyperventilation red
+
+    // Head
+    const r = Math.min(w, hgt) * 0.34;
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Eyes
+    const eyeY = -r * 0.18;
+    const eyeX = r * 0.34;
+    if (h.blinkTimer > 0) {
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-eyeX - 10, eyeY); ctx.lineTo(-eyeX + 10, eyeY);
+      ctx.moveTo(eyeX - 10, eyeY); ctx.lineTo(eyeX + 10, eyeY);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-eyeX, eyeY, r * 0.16, 0, Math.PI * 2);
+      ctx.arc(eyeX, eyeY, r * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+      if (h.dry > 65) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-eyeX, eyeY, r * 0.07, 0, Math.PI * 2);
+      ctx.arc(eyeX, eyeY, r * 0.07, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Mouth
+    const mouthY = r * 0.32;
+    ctx.fillStyle = '#7f1d1d';
+    ctx.beginPath();
+    if (h.chokeTimer > 0) {
+      ctx.arc(0, mouthY, r * 0.22, 0, Math.PI * 2);
+    } else if (h.inhaling) {
+      ctx.ellipse(0, mouthY, r * 0.14, r * 0.2, 0, 0, Math.PI * 2);
+    } else {
+      ctx.ellipse(0, mouthY, r * 0.22, r * 0.07, 0, 0, Math.PI * 2);
+    }
+    ctx.fill();
+
+    // Drool if saliva high
+    if (h.saliva > 60) {
+      ctx.fillStyle = '#60a5fa';
+      const dropLen = ((h.saliva - 60) / 40) * r * 0.45;
+      ctx.beginPath();
+      ctx.roundRect(r * 0.1, mouthY + 4, 6, dropLen, 3);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function applyZoneFX(human, blinkEl, dryEl, toastEl) {
+    blinkEl.style.opacity = human.blinkTimer > 0 ? '0.96' : '0';
+    if (human.dry > 55) {
+      const alpha = ((human.dry - 55) / 45) * 0.65;
+      dryEl.style.boxShadow = `inset 0 0 36px rgba(239, 68, 68, ${alpha.toFixed(2)})`;
+    } else {
+      dryEl.style.boxShadow = 'none';
+    }
+    if (human.toastTimer > 0) {
+      toastEl.textContent = human.toastMsg;
+      toastEl.style.opacity = '1';
+    } else {
+      toastEl.style.opacity = '0';
+    }
+  }
+
+  // --- Main Loop ---
+  function loop(now) {
+    if (!running) return;
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (selectedMode === 'solo') {
+      const st = STAGES[selectedStage];
+      const h = soloState.human;
+      updateHuman(h, dt, st.swayForce, st.dryRate, st.salivaRate);
+
+      soloState.timeLeft -= dt;
+      if (soloState.mashCooldownTimer > 0) {
+        soloState.mashCooldownTimer = Math.max(0, soloState.mashCooldownTimer - dt);
+      }
+
+      // Mission progress
+      const m = st.missions[soloState.missionIdx];
+      if (m.type === 'hold' && soloState.missionHolding) {
+        soloState.missionProgress += m.rate * dt;
+        if (soloState.missionProgress >= 100) completeCurrentMission();
+      } else if (m.type === 'mash' && soloState.missionProgress > 0) {
+        soloState.missionProgress = Math.max(0, soloState.missionProgress - m.decay * dt);
+      }
+
+      // Render Solo UI
+      document.getElementById('solo-timer').textContent = Math.max(0, soloState.timeLeft).toFixed(1);
+      const cdEl = document.getElementById('mash-cd-indicator');
+      if (soloState.mashCooldownTimer > 0 || soloState.tasksSinceLastMash < 2) {
+        cdEl.className = 'cd-badge cooling';
+        cdEl.textContent = `連打CD: ${soloState.mashCooldownTimer.toFixed(0)}s / 他あと${Math.max(0, 2 - soloState.tasksSinceLastMash)}件`;
+      } else {
+        cdEl.className = 'cd-badge';
+        cdEl.textContent = '連打タスク: 出現可能';
+      }
+
+      document.getElementById('solo-o2-val').textContent = `${Math.round(h.o2)}%`;
+      document.getElementById('solo-o2-bar').style.width = `${h.o2}%`;
+      document.getElementById('solo-o2-bar').style.background = (h.o2 >= 30 && h.o2 <= 70) ? '#22c55e' : '#ef4444';
+
+      document.getElementById('solo-dry-val').textContent = `${Math.round(h.dry)}%`;
+      document.getElementById('solo-dry-bar').style.width = `${h.dry}%`;
+
+      document.getElementById('solo-sal-val').textContent = `${Math.round(h.saliva)}%`;
+      document.getElementById('solo-sal-bar').style.width = `${h.saliva}%`;
+
+      document.getElementById('solo-bal-val').textContent = Math.abs(h.balance) < 12 ? '中央' : (h.balance < 0 ? '左傾き' : '右傾き');
+      document.getElementById('solo-bal-marker').style.left = `${50 + (h.balance / 55) * 50}%`;
+
+      document.getElementById('mission-bar').style.width = `${Math.min(100, soloState.missionProgress)}%`;
+
+      applyZoneFX(
+        h,
+        document.getElementById('solo-blink-fx'),
+        document.getElementById('solo-dry-fx'),
+        document.getElementById('solo-toast')
+      );
+      drawFace(document.getElementById('solo-canvas'), h);
+
+      // Failure checks
+      if (h.o2 <= 0) return endGame('意識喪失（酸欠）', '呼吸を忘れて酸欠で倒れてしまった…！');
+      if (h.o2 >= 100) return endGame('意識喪失（過呼吸）', '息を吸いすぎて過呼吸で気絶した…！');
+      if (h.saliva >= 100) return endGame('社会的死（よだれ）', 'つばを飲み忘れ、口からあふれ出してしまった…！');
+      if (Math.abs(h.balance) >= 52) return endGame('転倒！', '体幹バランスを崩して盛大に倒れてしまった…！');
+
+      if (soloState.timeLeft <= 0) {
+        return endGame('ミッション達成！', `${st.name}を生き残り、タスクを ${soloState.completedCount} 回完了しました！`);
+      }
+    } else {
+      // Battle mode (CPU or 2P)
+      battleState.elapsed += dt;
+      document.getElementById('battle-clock').textContent = `経過 ${battleState.elapsed.toFixed(1)}s`;
+
+      if (selectedMode === 'cpu') updateBattleCPU(dt);
+
+      [
+        { h: battleState.p1, pfx: 'p1', canvasId: 'p1-canvas', atkId: 'btn-p1-atk' },
+        { h: battleState.p2, pfx: 'p2', canvasId: 'p2-canvas', atkId: 'btn-p2-atk' }
+      ].forEach(item => {
+        const h = item.h;
+        updateHuman(h, dt, 18, 9.5, 9.0);
+
+        // Consciousness drain when vitals are out of safe bounds
+        let drain = 0;
+        if (h.o2 < 30 || h.o2 > 70) drain += 12.5;
+        if (h.dry > 75) drain += 8.5;
+        if (h.saliva > 80) drain += 10.0;
+        if (Math.abs(h.balance) > 28) drain += 11.0;
+        h.hp = Math.max(0, h.hp - drain * dt);
+
+        document.getElementById(`${item.pfx}-hp-val`).textContent = `${Math.ceil(h.hp)}%`;
+        document.getElementById(`${item.pfx}-hp-bar`).style.width = `${h.hp}%`;
+
+        document.getElementById(`${item.pfx}-o2-val`).textContent = `${Math.round(h.o2)}%`;
+        document.getElementById(`${item.pfx}-o2-bar`).style.width = `${h.o2}%`;
+        document.getElementById(`${item.pfx}-o2-bar`).style.background = (h.o2 >= 30 && h.o2 <= 70) ? '#22c55e' : '#ef4444';
+
+        document.getElementById(`${item.pfx}-dry-val`).textContent = `${Math.round(h.dry)}%`;
+        document.getElementById(`${item.pfx}-dry-bar`).style.width = `${h.dry}%`;
+
+        document.getElementById(`${item.pfx}-sal-val`).textContent = `${Math.round(h.saliva)}%`;
+        document.getElementById(`${item.pfx}-sal-bar`).style.width = `${h.saliva}%`;
+
+        document.getElementById(`${item.pfx}-bal-val`).textContent = Math.abs(h.balance) < 12 ? '中央' : (h.balance < 0 ? '左' : '右');
+        document.getElementById(`${item.pfx}-bal-marker`).style.left = `${50 + (h.balance / 55) * 50}%`;
+
+        const atkBtn = document.getElementById(item.atkId);
+        if (atkBtn) {
+          atkBtn.disabled = h.atkCooldown > 0;
+          atkBtn.innerHTML = h.atkCooldown > 0
+            ? `⏳ ${h.atkCooldown.toFixed(1)}s<small>チャージ</small>`
+            : `⚡ 妨害<small>${item.pfx === 'p1' ? '[SPACE]' : '[ENTER]'}</small>`;
+        }
+
+        applyZoneFX(
+          h,
+          document.getElementById(`${item.pfx}-blink-fx`),
+          document.getElementById(`${item.pfx}-dry-fx`),
+          document.getElementById(`${item.pfx}-toast`)
+        );
+        drawFace(document.getElementById(item.canvasId), h);
+      });
+
+      if (battleState.p1.hp <= 0 || battleState.p2.hp <= 0) {
+        const p2Name = selectedMode === 'p2' ? 'PLAYER 2' : '暴走CPU';
+        if (battleState.p1.hp <= 0 && battleState.p2.hp <= 0) {
+          return endGame('同時意識喪失（引き分け）', `両者同時に限界を迎えた！（耐久時間 ${battleState.elapsed.toFixed(1)}秒）`);
+        } else if (battleState.p1.hp <= 0) {
+          return endGame(`${p2Name} の勝利！`, `PLAYER 1 の意識が先に途切れた…！（耐久時間 ${battleState.elapsed.toFixed(1)}秒）`);
+        } else {
+          return endGame('PLAYER 1 の勝利！', `${p2Name} の意識が先に途切れた！（耐久時間 ${battleState.elapsed.toFixed(1)}秒）`);
+        }
+      }
+    }
+
+    animId = requestAnimationFrame(loop);
+  }
+
+  // --- Pointer / Touch / Keyboard Bindings ---
+  function bindHoldButton(btnId, onDown, onUp) {
+    const el = document.getElementById(btnId);
+    if (!el) return;
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      el.classList.add('pressed');
+      onDown();
+    });
+    const release = e => {
+      if (e) e.preventDefault();
+      el.classList.remove('pressed');
+      if (onUp) onUp();
+    };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointerleave', release);
+    el.addEventListener('pointercancel', release);
+  }
+
+  // Solo buttons
+  bindHoldButton('btn-solo-breathe', () => { soloState.human.inhaling = true; }, () => { soloState.human.inhaling = false; });
+  bindHoldButton('btn-solo-blink', () => triggerBlink(soloState.human));
+  bindHoldButton('btn-solo-swallow', () => triggerSwallow(soloState.human));
+  bindHoldButton('btn-solo-left', () => nudgeBalance(soloState.human, -1));
+  bindHoldButton('btn-solo-right', () => nudgeBalance(soloState.human, 1));
+  bindHoldButton('mission-btn', handleMissionPress, handleMissionRelease);
+
+  // Battle P1 buttons
+  bindHoldButton('btn-p1-breathe', () => { battleState.p1.inhaling = true; }, () => { battleState.p1.inhaling = false; });
+  bindHoldButton('btn-p1-blink', () => triggerBlink(battleState.p1));
+  bindHoldButton('btn-p1-swallow', () => triggerSwallow(battleState.p1));
+  bindHoldButton('btn-p1-left', () => nudgeBalance(battleState.p1, -1));
+  bindHoldButton('btn-p1-right', () => nudgeBalance(battleState.p1, 1));
+  bindHoldButton('btn-p1-atk', () => triggerAttack(battleState.p1, battleState.p2));
+
+  // Battle P2 buttons
+  bindHoldButton('btn-p2-breathe', () => { battleState.p2.inhaling = true; }, () => { battleState.p2.inhaling = false; });
+  bindHoldButton('btn-p2-blink', () => triggerBlink(battleState.p2));
+  bindHoldButton('btn-p2-swallow', () => triggerSwallow(battleState.p2));
+  bindHoldButton('btn-p2-left', () => nudgeBalance(battleState.p2, -1));
+  bindHoldButton('btn-p2-right', () => nudgeBalance(battleState.p2, 1));
+  bindHoldButton('btn-p2-atk', () => triggerAttack(battleState.p2, battleState.p1));
+
+  // Keyboard support
+  window.addEventListener('keydown', e => {
+    if (!running || e.repeat) return;
+    const code = e.code;
+    if (selectedMode === 'solo') {
+      if (code === 'KeyQ') soloState.human.inhaling = true;
+      else if (code === 'KeyW') triggerBlink(soloState.human);
+      else if (code === 'KeyE') triggerSwallow(soloState.human);
+      else if (code === 'KeyA') nudgeBalance(soloState.human, -1);
+      else if (code === 'KeyD') nudgeBalance(soloState.human, 1);
+      else if (code === 'Space') { e.preventDefault(); handleMissionPress(); }
+    } else {
+      // P1
+      if (code === 'KeyQ') battleState.p1.inhaling = true;
+      else if (code === 'KeyW') triggerBlink(battleState.p1);
+      else if (code === 'KeyE') triggerSwallow(battleState.p1);
+      else if (code === 'KeyA') nudgeBalance(battleState.p1, -1);
+      else if (code === 'KeyD') nudgeBalance(battleState.p1, 1);
+      else if (code === 'Space') { e.preventDefault(); triggerAttack(battleState.p1, battleState.p2); }
+      // P2
+      if (selectedMode === 'p2') {
+        if (code === 'KeyI') battleState.p2.inhaling = true;
+        else if (code === 'KeyO') triggerBlink(battleState.p2);
+        else if (code === 'KeyP') triggerSwallow(battleState.p2);
+        else if (code === 'KeyJ') nudgeBalance(battleState.p2, -1);
+        else if (code === 'KeyL') nudgeBalance(battleState.p2, 1);
+        else if (code === 'Enter') { e.preventDefault(); triggerAttack(battleState.p2, battleState.p1); }
+      }
+    }
+  });
+
+  window.addEventListener('keyup', e => {
+    const code = e.code;
+    if (code === 'KeyQ') {
+      soloState.human.inhaling = false;
+      battleState.p1.inhaling = false;
+    } else if (code === 'KeyI') {
+      battleState.p2.inhaling = false;
+    } else if (code === 'Space') {
+      handleMissionRelease();
+    }
+  });
+});
+</script>
+</body>
+</html>
